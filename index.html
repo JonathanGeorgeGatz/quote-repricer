@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Quote Re-Pricer</title>
+<style>
+:root{--ink:#21262A;--dim:#68727C;--line:#D8D4CA;--paper:#F7F5EF;--panel:#FFFFFF;--acc:#1F6F6B;--sig:#B07A1E;--warn:#A4312A;--ok:#2F6B4F;
+--mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
+h1{font-size:26px;letter-spacing:-.01em}
+h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
+.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
+#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
+.wrap{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:14px}
+textarea{width:100%;height:120px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
+.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.bar .f{display:flex;flex-direction:column;gap:5px}
+input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
+input[type=text]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:210px}
+select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:200px}
+button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--dim)}
+#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sig);border:1px solid var(--sig);border-radius:7px;padding:4px 10px}
+#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
+.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
+.tile.acc .v{color:var(--acc)} .tile.warn .v{color:var(--warn)} .tile.sig .v{color:var(--sig)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+section h2{font-size:17px;margin-bottom:4px}
+section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
+td{padding:6px 8px;border-top:1px solid #ECE8DF;font-variant-numeric:tabular-nums;vertical-align:top}
+td.n,th.n{text-align:right}
+.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
+.chip.review{color:#fff;background:var(--sig)}
+.chip.down{color:#fff;background:var(--ok)}
+.chip.loss{color:#fff;background:var(--warn)}
+.chip.quiet{color:var(--dim);background:#ECE8DF}
+.delta.up{color:var(--warn);font-weight:700}.delta.dn{color:var(--ok);font-weight:700}
+#letterBox{white-space:pre-wrap;font:14.5px/1.65 var(--sans);background:#F1F4F2;border:1px solid #CFDCD8;border-radius:10px;padding:14px 16px;margin-top:8px}
+#framenote{font-size:13px;color:var(--dim);margin-top:8px}
+#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
+footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
+@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}.wrap{grid-template-columns:1fr}}
+</style></head><body>
+<h1>The Quote Re-Pricer <small>the quote you wrote in March, priced like it's October</small></h1>
+<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, and the letter sends nothing — you copy, you decide. <span id="fict">fictional sample data</span></div>
+<div id="banner"></div>
+<div class="wrap">
+  <div><label>the quote or price list (CSV: Line, Item, Category, Qty, Unit Price, Unit Cost)</label><textarea id="qcsv" spellcheck="false"></textarea></div>
+  <div><label>what your costs did (CSV: Category, Then, Now — your supplier's unit cost when you quoted, and now)</label><textarea id="ccsv" spellcheck="false"></textarea></div>
+</div>
+<div class="bar">
+  <button id="sample">Load the sample quote</button>
+  <button id="go" class="primary">Reprice it</button>
+  <div class="f"><label for="s_hold">what to hold</label><select id="s_hold"><option value="rate">margin rate (price scales with cost)</option><option value="dollars">margin dollars (pass costs through)</option></select></div>
+  <div class="f"><label for="s_round">rounding</label><select id="s_round"><option value="exact">exact cents</option><option value="clean">.95 / .00 endings (shown honestly)</option></select></div>
+  <div class="f"><label for="s_floor">noise floor %</label><input id="s_floor" type="number" value="2.0" min="0" step="0.1"></div>
+  <div class="f"><label for="s_biz">your business name (for the letter)</label><input id="s_biz" type="text" placeholder="Your business name"></div>
+  <button id="dl">Download the repriced quote (CSV)</button>
+</div>
+<div id="out" style="display:none">
+<div id="tiles">
+  <div class="tile acc"><div class="k">New quote total</div><div class="v" id="t_new">—</div><div class="s" id="t_new_s"></div></div>
+  <div class="tile sig"><div class="k">Total change</div><div class="v" id="t_inc">—</div><div class="s" id="t_inc_s"></div></div>
+  <div class="tile warn"><div class="k">If you change nothing</div><div class="v" id="t_eat">—</div><div class="s" id="t_eat_s"></div></div>
+  <div class="tile"><div class="k">Margin on this quote</div><div class="v" id="t_mar">—</div><div class="s" id="t_mar_s"></div></div>
+</div>
+<section><h2>What your costs did</h2>
+<div class="why">From your costs file. A move smaller than the noise floor is left alone on purpose — it says so on the line.</div>
+<table><thead><tr><th>Category</th><th class="n">Then</th><th class="n">Now</th><th class="n">Move</th><th class="n">Lines on this quote</th></tr></thead><tbody id="catT"></tbody></table></section>
+<section><h2>The repriced quote, line by line</h2>
+<div class="why" id="lineswhy"></div>
+<table><thead><tr><th>Line</th><th>Item</th><th class="n">Qty</th><th class="n">Old price</th><th class="n">New price</th><th class="n">Line change</th></tr></thead><tbody id="lineT"></tbody></table></section>
+<section><h2>The letter your customer reads</h2>
+<div class="why">Drafted from the numbers in the table above — never from different ones. Pick the framing with your eyes open.</div>
+<div class="bar" style="margin-bottom:4px">
+  <div class="f"><label for="s_frame">framing</label><select id="s_frame"><option value="market">demand &amp; availability (tested best)</option><option value="cost">our costs went up</option><option value="service">what we've invested</option></select></div>
+  <button id="copyL">Copy the letter</button><span class="note" id="copied"></span>
+</div>
+<div id="framenote">In a ten-month field experiment published in the Journal of Marketing (May 2026, 1,600+ customers of a storage business), the demand-and-availability explanation cut cancellations by about thirty percent against no explanation — and the "our costs went up" letter performed the same as sending nothing. This tool defaults to the one that tested best; the choice stays yours.</div>
+<div id="letterBox"></div></section>
+<section><h2>Rows this page refused, and lines to reprice by hand</h2>
+<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed. A line whose category has no cost row is left at its old price and flagged loudly.</div>
+<table><thead><tr><th>File</th><th class="n">Row</th><th>Id / category</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
+<div id="recon"></div>
+</div>
+<footer>The Quote Re-Pricer · built on "Build It With AI" · one file, no internet, no account. Sample business (Kestrel Electric Co., quoting Harborview Property Group) is fictional.</footer>
+<script>// The Quote Re-Pricer — final engine (Episode 16). All money in integer cents; quantities in
+// integer hundredths; every division through halfUpDiv so two implementations cannot drift.
+// window.QR.reprice(quoteCsv, costsCsv, settings) -> report object.
+(function (root) {
+  "use strict";
+  const DEF = { hold: "rate", rounding: "exact", floorTenths: 20, framing: "market", business: "" };
+
+  function splitCsv(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch !== "\r") cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.length > 1 || (r[0] || "").trim() !== "");
+  }
+
+  // floor((2a+b)/(2b)) — exact for the integer sizes this tool sees.
+  const halfUpDiv = (a, b) => Math.floor((2 * a + b) / (2 * b));
+  const pctTenths = (delta, base) => (delta < 0 ? -1 : 1) * halfUpDiv(Math.abs(delta) * 1000, base);
+
+  function cents(s) {
+    const m = /^\s*\$?\s*(-?)([0-9][0-9,]*)(?:\.([0-9]{1,2}))?\s*$/.exec(s || "");
+    if (!m) return null;
+    const sign = m[1] === "-" ? -1 : 1;
+    const whole = parseInt(m[2].replace(/,/g, ""), 10);
+    const frac = m[3] ? (m[3].length === 1 ? +m[3] * 10 : +m[3]) : 0;
+    return sign * (whole * 100 + frac);
+  }
+  function qtyCenti(s) {
+    const m = /^\s*([0-9][0-9,]*)(?:\.([0-9]{1,2}))?\s*$/.exec(s || "");
+    if (!m) return null;
+    const frac = m[2] ? (m[2].length === 1 ? +m[2] * 10 : +m[2]) : 0;
+    return parseInt(m[1].replace(/,/g, ""), 10) * 100 + frac;
+  }
+  const lineMoney = (qty_c, unit) => halfUpDiv(qty_c * unit, 100);
+  const cleanRound = p => { const r = p % 100; return (r === 0 || r === 95) ? p : (r < 95 ? p - r + 95 : p - r + 100); };
+  const fmtPctT = t => (t < 0 ? "-" : "") + Math.floor(Math.abs(t) / 10) + "." + (Math.abs(t) % 10) + "%";
+  const fmtMoney = c => (c < 0 ? "-$" : "$") + Math.abs(c / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function parse(quoteCsv, costsCsv) {
+    const refusedQuote = [], refusedCost = [];
+    const qRows = splitCsv(quoteCsv), cRows = splitCsv(costsCsv);
+    if (!qRows.length || !cRows.length) throw new Error("Paste both files (or load the sample quote).");
+    const qh = qRows[0].map(s => s.trim().toLowerCase());
+    const ch = cRows[0].map(s => s.trim().toLowerCase());
+    const qi = n => qh.indexOf(n);
+    const ci = n => ch.indexOf(n);
+    for (const n of ["line", "item", "category", "qty", "unit price", "unit cost"])
+      if (qi(n) === -1) throw new Error("The quote file is missing a “" + n + "” column.");
+    for (const n of ["category", "then", "now"])
+      if (ci(n) === -1) throw new Error("The costs file is missing a “" + n + "” column.");
+    const costs = new Map();   // lower(category) -> {category, thenC, nowC, usedByLines}
+    let costRows = 0;
+    for (let r = 1; r < cRows.length; r++) {
+      const row = cRows[r]; costRows++;
+      const line = r + 1;
+      const cat = (row[ci("category")] || "").trim();
+      const thenC = cents(row[ci("then")]);
+      const nowC = cents(row[ci("now")]);
+      if (!cat) { refusedCost.push({ line, category: "(blank)", reason: "no category" }); continue; }
+      if (costs.has(cat.toLowerCase())) { refusedCost.push({ line, category: cat, reason: "duplicate category — the first row was kept" }); continue; }
+      if (thenC === null || thenC < 1) { refusedCost.push({ line, category: cat, reason: "“then” cost unreadable: “" + (row[ci("then")] || "") + "”" }); continue; }
+      if (nowC === null || nowC < 1) { refusedCost.push({ line, category: cat, reason: "“now” cost unreadable: “" + (row[ci("now")] || "") + "”" }); continue; }
+      costs.set(cat.toLowerCase(), { category: cat, thenC, nowC, usedByLines: 0 });
+    }
+    const lines = new Map();   // id -> record
+    let quoteRows = 0;
+    for (let r = 1; r < qRows.length; r++) {
+      const row = qRows[r]; quoteRows++;
+      const ln = r + 1;
+      const id = (row[qi("line")] || "").trim();
+      const item = (row[qi("item")] || "").trim();
+      const category = (row[qi("category")] || "").trim();
+      const qty_c = qtyCenti(row[qi("qty")]);
+      const unitPrice = cents(row[qi("unit price")]);
+      const unitCost = cents(row[qi("unit cost")]);
+      if (!id) { refusedQuote.push({ line: ln, id: "(blank)", reason: "no line id" }); continue; }
+      if (lines.has(id)) { refusedQuote.push({ line: ln, id, reason: "duplicate line id — the first row was kept" }); continue; }
+      if (qty_c === null || qty_c <= 0) { refusedQuote.push({ line: ln, id, reason: "quantity unreadable: “" + (row[qi("qty")] || "") + "”" }); continue; }
+      if (unitPrice === null || unitPrice < 1) { refusedQuote.push({ line: ln, id, reason: "unit price unreadable: “" + (row[qi("unit price")] || "") + "”" }); continue; }
+      if (unitCost === null || unitCost < 1) { refusedQuote.push({ line: ln, id, reason: "no usable unit cost: “" + (row[qi("unit cost")] || "") + "”" }); continue; }
+      lines.set(id, { id, item, category, qty_c, unitPrice, unitCost });
+    }
+    return { lines, costs, refusedQuote, refusedCost, quoteRows, costRows };
+  }
+
+  function priceAll(P, S) {
+    const out = [];
+    for (const L of P.lines.values()) {
+      const rec = { id: L.id, item: L.item, category: L.category, qty_c: L.qty_c,
+        unitPrice: L.unitPrice, unitCost: L.unitCost, tags: [] };
+      const cost = P.costs.get(L.category.toLowerCase());
+      if (L.unitPrice < L.unitCost) rec.tags.push("LOSS");
+      if (!cost) {
+        rec.class = "REVIEW"; rec.newCost = L.unitCost; rec.newPrice = L.unitPrice;
+      } else {
+        const clears = Math.abs(cost.nowC - cost.thenC) * 1000 >= S.floorTenths * cost.thenC;
+        if (!clears) {
+          rec.class = "QUIET"; rec.newCost = L.unitCost; rec.newPrice = L.unitPrice;
+        } else {
+          rec.class = "REPRICED";
+          rec.newCost = halfUpDiv(L.unitCost * cost.nowC, cost.thenC);
+          let p;
+          if (S.hold === "dollars") p = L.unitPrice + (rec.newCost - L.unitCost);
+          else p = halfUpDiv(L.unitPrice * rec.newCost, L.unitCost);
+          if (p < 1) { p = 1; rec.tags.push("FLOOR"); }
+          rec.exactPrice = p;
+          rec.newPrice = S.rounding === "clean" ? cleanRound(p) : p;
+          if (rec.newPrice < L.unitPrice) rec.tags.push("DOWN");
+        }
+      }
+      rec.lineOld = lineMoney(L.qty_c, L.unitPrice);
+      rec.lineNew = lineMoney(L.qty_c, rec.newPrice);
+      rec.deltaLine = rec.lineNew - rec.lineOld;
+      out.push(rec);
+    }
+    const order = { REPRICED: 0, QUIET: 1, REVIEW: 2 };
+    out.sort((a, b) => order[a.class] - order[b.class]
+      || (a.class === "REPRICED" ? (Math.abs(b.deltaLine) - Math.abs(a.deltaLine)) : 0)
+      || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return out;
+  }
+
+  function letterText(S, R) {
+    const biz = (S.business || "Your business name").trim() || "Your business name";
+    const pct = fmtPctT(R.increasePct_tenths);
+    const downs = R.counts.down;
+    const downLine = downs > 0
+      ? ` Where a cost fell, your price falls with it — ${downs} line${downs === 1 ? "" : "s"} on this quote ${downs === 1 ? "is" : "are"} lower than before.`
+      : "";
+    const open = `Dear customer,\n\nWe have re-priced the quote we wrote for you earlier this year. The total moves by ${pct}. [EFFECTIVE DATE].`;
+    const close = `\n\nEvery line is itemized next to this letter, old price beside new, so nothing is buried.${downLine}\n\nThank you for the work you trust us with.\n${biz}`;
+    if (S.framing === "cost")
+      return open + `\n\nOur suppliers' prices have risen since this quote was written, and we are passing part of that through rather than letting the work be done at a loss.` + close;
+    if (S.framing === "service")
+      return open + `\n\nWe have invested in our crew, our equipment and our response times this year, and this pricing keeps that standard on your job.` + close;
+    return open + `\n\nDemand for this work is the strongest it has been, and our schedule for the season is close to committed. This pricing is what keeps a crew available for your job at the standard you have had from us.` + close;
+  }
+
+  function reprice(quoteCsv, costsCsv, settings) {
+    const S = Object.assign({}, DEF, settings || {});
+    const P = parse(quoteCsv, costsCsv);
+    const lines = priceAll(P, S);
+
+    const by = cls => lines.filter(l => l.class === cls);
+    const repriced = by("REPRICED"), quiet = by("QUIET"), review = by("REVIEW");
+    const sum = (arr, f) => arr.reduce((s, l) => s + f(l), 0);
+    const oldTotal = sum(lines, l => l.lineOld);
+    const newTotal = sum(lines, l => l.lineNew);
+    const oldCostTotal = sum(lines, l => lineMoney(l.qty_c, l.unitCost));
+    const newCostTotal = sum(lines, l => lineMoney(l.qty_c, l.newCost));
+    const costImpact = sum(repriced, l => lineMoney(l.qty_c, l.newCost) - lineMoney(l.qty_c, l.unitCost));
+    const roundingGiveaway = S.rounding === "clean"
+      ? sum(repriced, l => lineMoney(l.qty_c, l.newPrice) - lineMoney(l.qty_c, l.exactPrice)) : 0;
+    const increase = newTotal - oldTotal;
+
+    // self-audit 3: shadow pass — re-price everything at hold=dollars/exact and require that on
+    // every repriced line (not FLOOR-clamped) the unit price moved by exactly the unit cost move.
+    // The cheapest possible corruption check on the pricing arithmetic, run on every input.
+    let shadowOk = true;
+    {
+      const shLines = priceAll(P, Object.assign({}, S, { hold: "dollars", rounding: "exact" }));
+      for (const l of shLines) {
+        if (l.class !== "REPRICED" || l.tags.includes("FLOOR")) continue;
+        if (l.newPrice - l.unitPrice !== l.newCost - l.unitCost) { shadowOk = false; break; }
+      }
+    }
+
+    const counts = { quoteRows: P.quoteRows, costRows: P.costRows,
+      repriced: repriced.length, quiet: quiet.length, review: review.length,
+      refusedQuote: P.refusedQuote.length, refusedCost: P.refusedCost.length,
+      down: lines.filter(l => l.tags.includes("DOWN")).length,
+      loss: lines.filter(l => l.tags.includes("LOSS")).length };
+    const rowsTie = counts.repriced + counts.quiet + counts.review + counts.refusedQuote === counts.quoteRows;
+    const parseTie = oldTotal === sum(lines, l => lineMoney(l.qty_c, l.unitPrice));
+    const refusedShare_tenths = counts.quoteRows ? pctTenths(counts.refusedQuote, counts.quoteRows) : 0;
+    const trusted = rowsTie && parseTie && shadowOk && refusedShare_tenths <= 100;
+    let banner = "";
+    if (!trusted) {
+      banner = "DO NOT TRUST THIS REPRICE — " + (!rowsTie ? "the line buckets do not tie."
+        : !parseTie ? "the money self-audit does not tie."
+        : !shadowOk ? "the pricing arithmetic failed its own pass-through check."
+        : "too many rows refused (" + fmtPctT(refusedShare_tenths) + "). Fix the export and run it again.");
+    }
+
+    const money = { oldTotal, newTotal, oldCostTotal, newCostTotal, costImpact, increase,
+      roundingGiveaway, eatIfIgnored: newCostTotal - oldCostTotal,
+      marginThen: oldTotal - oldCostTotal, marginIfIgnored: oldTotal - newCostTotal,
+      marginAfter: newTotal - newCostTotal };
+    const R = { settings: S, counts, money,
+      increasePct_tenths: oldTotal ? pctTenths(increase, oldTotal) : 0,
+      marginThenPct_tenths: oldTotal ? pctTenths(money.marginThen, oldTotal) : 0,
+      marginIfIgnoredPct_tenths: oldTotal ? pctTenths(money.marginIfIgnored, oldTotal) : 0,
+      marginAfterPct_tenths: newTotal ? pctTenths(money.marginAfter, newTotal) : 0,
+      lines: lines.map(l => ({ id: l.id, item: l.item, category: l.category, qty_c: l.qty_c,
+        unitPrice: l.unitPrice, unitCost: l.unitCost, newCost: l.newCost, newPrice: l.newPrice,
+        class: l.class, tags: l.tags, lineOld: l.lineOld, lineNew: l.lineNew, deltaLine: l.deltaLine })),
+      categories: [...P.costs.values()]
+        .map(c => ({ category: c.category, thenC: c.thenC, nowC: c.nowC,
+          movePct_tenths: pctTenths(c.nowC - c.thenC, c.thenC),
+          usedByLines: lines.filter(l => l.class !== "REVIEW" && l.category.toLowerCase() === c.category.toLowerCase()).length }))
+        .sort((a, b) => Math.abs(b.movePct_tenths) - Math.abs(a.movePct_tenths)
+          || (a.category.toLowerCase() < b.category.toLowerCase() ? -1 : a.category.toLowerCase() > b.category.toLowerCase() ? 1 : 0)),
+      refusedQuote: P.refusedQuote, refusedCost: P.refusedCost,
+      recon: { rowsTie, parseTie, shadowOk, refusedShare_tenths, trusted, banner } };
+    R.letter = letterText(S, R);
+    return R;
+  }
+
+  root.QR = { reprice, _cents: cents, _qtyCenti: qtyCenti, _halfUpDiv: halfUpDiv,
+    _fmtPctT: fmtPctT, _fmtMoney: fmtMoney };
+})(typeof window !== "undefined" ? window : (typeof module !== "undefined" ? module.exports : this));
+</script>
+<script>
+const SAMPLE_Q = "Line,Item,Category,Qty,Unit Price,Unit Cost\nL-01,12/2 copper NM-B wire - 250 ft spool,Copper wire,14,182.00,112.40\nL-02,10/3 copper NM-B wire - 250 ft spool,Copper wire,6,289.00,178.90\nL-03,THHN 12 AWG stranded - 500 ft reel,Copper wire,8,154.00,96.50\nL-04,200A main panel upgrade kit,Breakers & panels,3,612.00,389.00\nL-05,20A AFCI breakers,Breakers & panels,36,68.00,43.10\nL-06,15A dual-function breakers,Breakers & panels,24,61.50,38.75\nL-07,3/4 in EMT conduit - 10 ft stick,Conduit & fittings,90,12.80,7.95\nL-08,EMT fittings & straps - job lot,Conduit & fittings,12,24.00,14.60\nL-09,6 in LED recessed kit,LED fixtures,48,54.00,31.80\nL-10,LED wall packs - exterior,LED fixtures,10,148.00,92.40\nL-11,Licensed electrician labor - hour,Labor,310,95.00,42.00\nL-12,Apprentice labor - hour,Labor,180,58.00,26.50\nL-13,Service vehicle & fuel - day,Service van & fuel,22,45.00,18.50\nL-14,Permit & inspection - per building,Permits & inspection,3,290.00,240.00\nL-15,Misc hardware & fasteners - job lot,Misc hardware,15,18.00,9.80\nL-16,Trenching subcontractor - per run,Trenching subcontractor,2,850.00,610.00\nL-17,Smoke/CO combo detectors - installed,Misc hardware,21,24.00,26.40\nL-18,8/3 copper SER cable - per ft,Copper wire,420,6.40,3.95\nL-19,Grounding rod & clamp sets,Misc hardware,9,38.00,21.75\nL-20,4 in square boxes & covers,Conduit & fittings,140,4.60,2.48\nL-21,Panel labeling & as-builts - per building,Labor,3,180.00,84.00\nL-22,Exterior GFCI receptacles,Misc hardware,18,31.00,16.90\nL-23,Dimmer switches - spec grade,Misc hardware,26,28.50,15.20\nL-24,Load calculation & permit drawings,Labor,1,450.00,210.00\nL-25,LED under-cabinet strips - per 8 ft,LED fixtures,16,42.00,23.60\nL-26,Temporary power setup,Labor,1,380.00,168.00\nL-27,Arc-fault troubleshooting allowance - hour,Labor,12,110.00,42.00\nL-28,Generator transfer switch - install,Breakers & panels,1,call for pricing,480.00\nL-05,20A AFCI breakers (second block),Breakers & panels,12,68.00,43.10\nL-29,Whole-home surge protector - installed,Breakers & panels,3,285.00,162.00\nL-30,Attic junction rework - hour,Labor,a few,95.00,42.00\n";
+const SAMPLE_C = "Category,Then,Now\nCopper wire,112.40,147.25\nBreakers & panels,86.00,96.35\nConduit & fittings,24.60,26.80\nLED fixtures,64.00,60.15\nLabor,42.00,44.10\nService van & fuel,18.50,18.90\nPermits & inspection,240.00,240.00\nMisc hardware,9.80,9.95\nBreakers & panels,86.00,99.00\nWire nuts & tape,see invoice,12.40\n";
+const $=id=>document.getElementById(id);
+const money=c=>(c<0?"-$":"$")+Math.abs(c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pctT=t=>(t<0?"-":"+")+Math.floor(Math.abs(t)/10)+"."+(Math.abs(t)%10)+"%";
+const qty=qc=>(qc%100===0)?String(qc/100):(qc/100).toFixed(2);
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let LAST=null;
+function settings(){
+  const fl=Math.round((parseFloat($("s_floor").value)||0)*10);
+  return {hold:$("s_hold").value,rounding:$("s_round").value,floorTenths:fl<0?0:fl,framing:$("s_frame")?$("s_frame").value:"market",business:$("s_biz").value};
+}
+function run(){
+  const q=$("qcsv").value,c=$("ccsv").value;
+  if(!q.trim()||!c.trim()){alert("Paste both files (or load the sample quote).");return;}
+  let R;
+  try{R=window.QR.reprice(q,c,settings());}catch(e){alert(e.message);return;}
+  LAST=R;
+  $("out").style.display="block";
+  const b=$("banner");
+  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;}
+  else b.style.display="none";
+  $("t_new").textContent=money(R.money.newTotal);
+  $("t_new_s").textContent="was "+money(R.money.oldTotal)+" · "+R.counts.repriced+" lines repriced, "+R.counts.quiet+" left alone";
+  $("t_inc").textContent=pctT(R.increasePct_tenths);
+  $("t_inc_s").textContent=money(R.money.increase)+(R.settings.rounding==="clean"?" · rounding added "+money(R.money.roundingGiveaway):"")+(R.counts.down?" · "+R.counts.down+" line"+(R.counts.down===1?"":"s")+" went DOWN":"");
+  $("t_eat").textContent=money(R.money.eatIfIgnored);
+  $("t_eat_s").textContent="your new costs on old prices — margin "+pctT(R.marginThenPct_tenths).slice(1)+" → "+pctT(R.marginIfIgnoredPct_tenths).slice(1);
+  $("t_mar").textContent=pctT(R.marginAfterPct_tenths).slice(1);
+  $("t_mar_s").textContent="after reprice · "+money(R.money.marginAfter)+" kept of "+money(R.money.newTotal);
+  $("catT").innerHTML=R.categories.map(c=>{
+    const quietNote=Math.abs(c.nowC-c.thenC)*1000<R.settings.floorTenths*c.thenC?' <span class="chip quiet">below the floor — left alone</span>':"";
+    return `<tr><td>${esc(c.category)}${quietNote}</td><td class="n">${money(c.thenC)}</td><td class="n">${money(c.nowC)}</td><td class="n ${c.movePct_tenths>0?"delta up":(c.movePct_tenths<0?"delta dn":"")}">${pctT(c.movePct_tenths)}</td><td class="n">${c.usedByLines}</td></tr>`;}).join("");
+  $("lineswhy").textContent="Hold mode: "+(R.settings.hold==="rate"?"margin rate — prices scale with their costs.":"margin dollars — each cost change passes through, no more.")+(R.settings.rounding==="clean"?" Prices rounded up to .95/.00; that rounding added "+money(R.money.roundingGiveaway)+" and is counted above, not hidden.":"");
+  $("lineT").innerHTML=R.lines.map(l=>{
+    const chips=(l.class==="REVIEW"?'<span class="chip review">no cost row — reprice by hand</span>':"")+
+      (l.class==="QUIET"?'<span class="chip quiet">left alone</span>':"")+
+      (l.tags.includes("DOWN")?'<span class="chip down">DOWN</span>':"")+
+      (l.tags.includes("LOSS")?'<span class="chip loss">priced below cost</span>':"");
+    const d=l.deltaLine;
+    return `<tr><td>${esc(l.id)}</td><td>${esc(l.item)}${chips}</td><td class="n">${qty(l.qty_c)}</td><td class="n">${money(l.unitPrice)}</td><td class="n"><b>${money(l.newPrice)}</b></td><td class="n ${d>0?"delta up":(d<0?"delta dn":"")}">${d===0?"—":money(d)}</td></tr>`;}).join("");
+  $("letterBox").textContent=R.letter;
+  const refRows=R.refusedQuote.map(r=>`<tr><td>quote.csv</td><td class="n">${r.line}</td><td>${esc(r.id)}</td><td>${esc(r.reason)}</td></tr>`)
+    .concat(R.refusedCost.map(r=>`<tr><td>costs.csv</td><td class="n">${r.line}</td><td>${esc(r.category)}</td><td>${esc(r.reason)}</td></tr>`))
+    .concat(R.lines.filter(l=>l.class==="REVIEW").map(l=>`<tr><td>quote.csv</td><td class="n">—</td><td>${esc(l.id)}</td><td>no cost row for “${esc(l.category)}” — reprice this line by hand</td></tr>`));
+  $("refT").innerHTML=refRows.join("")||`<tr><td colspan="4" class="note">Nothing refused.</td></tr>`;
+  const rc=R.recon;
+  $("recon").innerHTML=
+   `self-audit, run every time\n`+
+   `lines   ${R.counts.quoteRows} in = ${R.counts.repriced} repriced + ${R.counts.quiet} left alone + ${R.counts.review} review + ${R.counts.refusedQuote} refused  <span class="${rc.rowsTie?"ok":"bad"}">${rc.rowsTie?"ties":"DOES NOT TIE"}</span>\n`+
+   `money   old total parsed twice, compared  <span class="${rc.parseTie?"ok":"bad"}">${rc.parseTie?"to the cent":"DOES NOT TIE"}</span>\n`+
+   `math    pass-through check: every repriced unit price moves by exactly its cost move  <span class="${rc.shadowOk?"ok":"bad"}">${rc.shadowOk?"holds":"FAILS"}</span>\n`+
+   `refused ${(rc.refusedShare_tenths/10).toFixed(1)}% of quote rows  <span class="${rc.refusedShare_tenths<=100?"ok":"bad"}">${rc.refusedShare_tenths<=100?"within tolerance":"over 10% — do not trust"}</span>`;
+  window.__done=true;
+}
+$("sample").addEventListener("click",()=>{$("qcsv").value=SAMPLE_Q;$("ccsv").value=SAMPLE_C;$("fict").style.display="inline-block";if(!$("s_biz").value)$("s_biz").value="Kestrel Electric Co.";window.__done=false;run();});
+$("go").addEventListener("click",()=>{window.__done=false;run();});
+for(const id of ["s_hold","s_round","s_floor","s_frame","s_biz"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
+$("copyL").addEventListener("click",()=>{
+  if(!LAST){alert("Reprice first.");return;}
+  const ta=document.createElement("textarea");ta.value=LAST.letter;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");}catch(e){}
+  document.body.removeChild(ta);
+  $("copied").textContent="copied — paste it into your own email";
+  setTimeout(()=>{$("copied").textContent="";},4000);
+});
+$("dl").addEventListener("click",()=>{
+  if(!LAST){alert("Reprice first.");return;}
+  const rows=[["Line","Item","Category","Qty","Old unit price","New unit price","Line change","Status"]].concat(
+    LAST.lines.map(l=>[l.id,l.item,l.category,qty(l.qty_c),(l.unitPrice/100).toFixed(2),(l.newPrice/100).toFixed(2),(l.deltaLine/100).toFixed(2),l.class+(l.tags.length?" "+l.tags.join("+"):"")]));
+  const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
+  const a=document.createElement("a");a.href=u;a.download="repriced_quote.csv";a.click();URL.revokeObjectURL(u);
+});
+window.__loaded=true;
+</script></body></html>

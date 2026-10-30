@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Quote Re-Pricer — the exact prompts</title>
+<style>
+body{background:#F7F5EF;color:#21262A;font:16px/1.55 -apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;max-width:900px;margin:0 auto;padding:30px 20px 70px}
+h1{font-size:26px} .sub{color:#68727C;font-size:14.5px;margin:6px 0 22px}
+section{background:#fff;border:1px solid #D8D4CA;border-radius:12px;padding:18px 20px;margin-bottom:18px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+h2{font-size:17px}
+button{font:14px/1 inherit;font-weight:700;padding:10px 16px;border-radius:9px;border:1px solid #1F6F6B;background:#1F6F6B;color:#fff;cursor:pointer;white-space:nowrap}
+button.done{background:#2F6B4F;border-color:#2F6B4F}
+pre{white-space:pre-wrap;font:13px/1.5 "SF Mono",Menlo,Consolas,monospace;background:#F3F1EA;border:1px solid #E2DED2;border-radius:9px;padding:12px 14px}
+a{color:#1F6F6B}
+</style></head><body>
+<h1>The Quote Re-Pricer — the exact prompts</h1>
+<div class="sub">Word for word, as sent in the episode. Paste them into your AI assistant in order — prompts 2 and 3 exist because the first two versions were wrong in ways worth understanding. The tool itself: <a href="index.html">try it here</a> · <a href="Quote_RePricer_BUNDLE.zip">download everything (zip)</a></div>
+<section><div class="head"><h2>Prompt 1 — build the whole machine</h2><button data-t="p1">Copy this prompt</button></div><pre id="p1">Build me a single HTML file I can open in my browser, no internet, no account, that reprices a
+standing quote against what my costs have done.
+
+What it's for: I'm a small contractor. I write quotes and price lists, and months later my
+supplier costs have moved underneath them. I need to know what each line should cost today, and
+what to tell the customer.
+
+Data in: two pastes.
+1) The quote: CSV with columns Line, Item, Category, Qty, Unit Price, Unit Cost — unit cost is
+   what one unit cost me when I wrote the quote.
+2) What my costs did: CSV with columns Category, Then, Now — my supplier's unit cost for that
+   category when I quoted, and what it is now.
+
+What I want out: every line repriced against the current costs, the new quote total next to the
+old one, what ignoring this would cost me, and a short letter to the customer explaining the
+change. Show your arithmetic on screen — I want to see what moved and by how much, not just a
+new number.</pre></section>
+<section><div class="head"><h2>Prompt 2 — fix the averaging</h2><button data-t="p2">Copy this prompt</button></div><pre id="p2">The first version averaged all my cost changes into one number and raised every price by it.
+That's wrong in both directions at once: lines whose costs never moved got an increase, and the
+line whose cost jumped thirty-one percent got a fraction of it. Rebuild the pricing rules:
+
+- Every line is repriced from ITS OWN category's cost move. New unit cost = old unit cost scaled
+  by that category's Then-to-Now change. No averages, ever.
+- Hold each line's own margin rate: the new price keeps (price minus cost) divided by price where
+  it was. A line's price scales with its own cost.
+- A cost that FELL passes through too. If my LED fixtures got cheaper, the customer sees that
+  line go down, and the page marks it. Hiding decreases is how you lose the customer the day they
+  price-check you.
+- A line whose category isn't in my costs file is NOT silently left alone — flag it loudly as
+  "reprice by hand."</pre></section>
+<section><div class="head"><h2>Prompt 3 — make it trustworthy</h2><button data-t="p3">Copy this prompt</button></div><pre id="p3">Now make it trustworthy enough to put in front of a customer.
+
+- All money arithmetic in whole integer cents with one written-down rounding rule (round half
+  up). No floating-point dollars anywhere.
+- Refuse what you can't read, out loud: a quantity that isn't a number, a price that says "call
+  for pricing", a duplicate line id, a cost row that repeats a category or has an unreadable
+  number. Each refusal printed with its row and the reason. Never guess.
+- Two hold modes, my choice, labeled in plain words: hold the margin RATE (prices scale with
+  costs), or hold the margin DOLLARS (each cost change passes through, no more). Those are
+  different business decisions and the page should show me both honestly.
+- A noise floor I can set: a cost move smaller than it is left alone on purpose, and the page
+  says so on the line.
+- Rounding to .95/.00 endings is allowed only as a visible choice, and the page must print
+  exactly how much the rounding added. No quiet surcharges.
+- The letter is drafted from the same numbers as the table — same percentage, same count of
+  lines going down — with three framings I can pick from, and an honest note about which framing
+  tested best in published research.
+- The page audits itself on every run: lines in = repriced + left alone + review + refused; the
+  old total parsed two ways and compared; a pass-through check that every repriced unit price
+  moved by exactly its unit cost move when in pass-through mode. If an audit fails, or too many
+  rows are refused, print DO NOT TRUST THIS REPRICE across the top and say why.</pre></section>
+
+<script>
+for(const b of document.querySelectorAll('button[data-t]')) b.addEventListener('click',()=>{
+  const ta=document.createElement('textarea');ta.value=document.getElementById(b.dataset.t).textContent;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy')}catch(e){}
+  document.body.removeChild(ta);b.textContent='Copied';b.classList.add('done');
+  setTimeout(()=>{b.textContent='Copy this prompt';b.classList.remove('done')},3000);
+});
+</script></body></html>
