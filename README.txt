@@ -16,12 +16,12 @@ WHAT'S IN THIS FOLDER
                            silently skipped line)
 
 HOW TO USE IT ON YOUR OWN QUOTE
-1. Open Quote_RePricer.html. Click "Load the sample quote" to see it work.
+1. Open Quote_RePricer.html. Click "Try the sample business" to see it work.
 2. Make your quote a CSV with columns: Line, Item, Category, Qty, Unit Price, Unit Cost.
    (Unit Cost = what one unit cost YOU when you wrote the quote.)
 3. Make a costs CSV with columns: Category, Then, Now — your supplier's unit cost for each
    category then and now. Ten minutes with your last two supplier invoices usually does it.
-4. Paste both, pick what to hold (margin rate, or pass costs through), and read the letter
+4. Drop in (or paste) both, pick what to hold (margin rate, or pass costs through), and read the letter
    before you send anything. The tool sends nothing.
 
 If your export names its columns differently, hand your file and PROMPTS.txt's first prompt to

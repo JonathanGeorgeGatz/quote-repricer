@@ -2,96 +2,328 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Quote Re-Pricer</title>
+<meta name="description" content="Free, offline quote re-pricer from Build It With AI (Episode 16): reprice an old quote line by line against what your costs actually did, and draft the letter.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M30 6h22a6 6 0 0 1 6 6v22L32 60 4 32z' fill='%231f7a3a'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%23fff'/%3E%3Cpath d='M18 40l20-20' stroke='%23ff6a5f' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<!-- IDENTITY: "Price Tag / Retail Signage" — swing tags on strings, struck-through old prices, shelf-edge label strips, a hanging NEW PRICES window sign. (11-27 identity rule, EP16) -->
 <style>
-:root{--ink:#21262A;--dim:#68727C;--line:#D8D4CA;--paper:#F7F5EF;--panel:#FFFFFF;--acc:#1F6F6B;--sig:#B07A1E;--warn:#A4312A;--ok:#2F6B4F;
---mono:"SF Mono",Menlo,Consolas,monospace;--sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif}
+:root{
+  --bg:#eef3ea; --bg2:#e2eadc; --surface:#ffffff; --surface-2:#f4f7f1; --ink:#142016; --mute:#4c5a4f; --dim:#7a877c; --line:#d3dccd; --line-2:#e6ece2;
+  --green:#1f7a3a; --green-deep:#155a2a; --green-soft:#e2f0e4; --red:#d2322d; --red-soft:#fde8e6; --tag:#ffffff; --string:#8e978a;
+  --good:#1f7a3a; --good-bg:#e2f0e4; --warn:#a2560a; --warn-bg:#fcefdc; --bad:#c62a24; --bad-bg:#fde8e6;
+  --shadow:0 1px 0 rgba(20,32,22,.06),0 10px 24px -14px rgba(20,32,22,.35);
+  --heavy:"Arial Black","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  --cond:"Arial Narrow","Helvetica Neue Condensed","Roboto Condensed","Liberation Sans Narrow",sans-serif-condensed,system-ui,sans-serif;
+  --f:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;
+  --m:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0c1710; --bg2:#0f1e14; --surface:#132219; --surface-2:#182b1f; --ink:#e7f1e9; --mute:#a5b8aa; --dim:#738a79; --line:#24392b; --line-2:#1d3024;
+  --green:#4cc777; --green-deep:#0b2414; --green-soft:#16301f; --red:#ff6a5f; --red-soft:#3a1715; --tag:#fbfdf9; --string:#5d6f61;
+  --good:#4cc777; --good-bg:#122a19; --warn:#f0a94f; --warn-bg:#2d200e; --bad:#ff6a5f; --bad-bg:#341614;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 26px -14px rgba(0,0,0,.7);}}
+:root[data-theme=dark]{
+  --bg:#0c1710; --bg2:#0f1e14; --surface:#132219; --surface-2:#182b1f; --ink:#e7f1e9; --mute:#a5b8aa; --dim:#738a79; --line:#24392b; --line-2:#1d3024;
+  --green:#4cc777; --green-deep:#0b2414; --green-soft:#16301f; --red:#ff6a5f; --red-soft:#3a1715; --tag:#fbfdf9; --string:#5d6f61;
+  --good:#4cc777; --good-bg:#122a19; --warn:#f0a94f; --warn-bg:#2d200e; --bad:#ff6a5f; --bad-bg:#341614;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 12px 26px -14px rgba(0,0,0,.7);}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);padding:26px 30px 60px}
-h1{font-size:26px;letter-spacing:-.01em}
-h1 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:10px}
-.sub{color:var(--dim);font-size:14px;margin:4px 0 16px}
-#banner{display:none;background:var(--warn);color:#fff;font-weight:800;font-size:19px;padding:12px 18px;border-radius:10px;margin:0 0 16px}
-.wrap{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-bottom:14px}
-textarea{width:100%;height:120px;font:12px/1.4 var(--mono);border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
-label{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);display:block;margin-bottom:5px}
-.bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
-.bar .f{display:flex;flex-direction:column;gap:5px}
-input[type=number]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:88px}
-input[type=text]{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:210px}
-select{font:15px var(--sans);padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:200px}
-button{font:15px/1 var(--sans);font-weight:700;padding:11px 20px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
-button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
-.note{font-size:13px;color:var(--dim)}
-#fict{display:none;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--sig);border:1px solid var(--sig);border-radius:7px;padding:4px 10px}
-#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:6px 0 20px}
-.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.tile .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
-.tile .v{font-size:29px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;padding:2px 0}
-.tile .s{font-size:12px;color:var(--dim);margin-top:3px}
-.tile.acc .v{color:var(--acc)} .tile.warn .v{color:var(--warn)} .tile.sig .v{color:var(--sig)}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-section h2{font-size:17px;margin-bottom:4px}
-section .why{font-size:13px;color:var(--dim);margin-bottom:10px}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+.sp{flex:1}
+@media(max-width:640px){.hide-s{display:none!important}}
+/* brand bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--green-deep);color:#eef7ef;border-bottom:4px solid var(--red)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.mark{display:flex;align-items:center;gap:10px;font:900 16px var(--heavy);letter-spacing:-.01em;white-space:nowrap;text-transform:uppercase}
+.mark svg{flex:none}
+.pill{font:700 11.5px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:#bfe6c9;border:1px solid rgba(191,230,201,.4);padding:4px 9px;border-radius:3px;white-space:nowrap}
+.bar a{color:#cfe6d4;text-decoration:none;font:700 13px var(--cond);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.bar a:hover{color:#fff}
+.tbtn{appearance:none;border:1px solid rgba(238,247,239,.35);background:transparent;color:#eef7ef;padding:6px 10px;border-radius:4px;font:700 13px var(--f);cursor:pointer}
+/* hero / window */
+.hero{background:linear-gradient(180deg,var(--green) 0%,var(--green) 100%);color:#fff;padding:34px 0 64px;position:relative;overflow:hidden}
+:root[data-theme=dark] .hero{background:#0f3b1e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:#0f3b1e}}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 2px,transparent 2px 22px)}
+.herogrid{display:grid;gap:30px;align-items:center}
+@media(min-width:920px){.herogrid{grid-template-columns:1.2fr 1fr}}
+.eyebrow{font:700 12.5px var(--cond);letter-spacing:.16em;text-transform:uppercase;color:#cdeed6}
+h1{font:900 clamp(30px,4.8vw,52px)/1.02 var(--heavy);letter-spacing:-.03em;margin:12px 0 14px}
+h1 s{text-decoration:none;position:relative;color:#d8efdc;white-space:nowrap}
+h1 s:after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:.12em;background:var(--red);transform:rotate(-4deg);border-radius:2px}
+h1 b{font-weight:900;color:#fff;background:var(--red);padding:0 .14em;white-space:nowrap}
+.hero .sub{color:#dcf1e0;font-size:17px;max-width:56ch}
+/* hanging window sign */
+.signwrap{position:relative;justify-self:center;width:100%;max-width:400px;padding-top:44px}
+.signwrap:before,.signwrap:after{content:"";position:absolute;top:0;height:52px;width:2px;background:rgba(255,255,255,.55)}
+.signwrap:before{left:22%;transform:rotate(14deg);transform-origin:top}
+.signwrap:after{right:22%;transform:rotate(-14deg);transform-origin:top}
+.sign{position:relative;background:var(--tag);color:#142016;border-radius:6px;border:6px solid var(--red);padding:18px 22px 20px;box-shadow:0 24px 44px -20px rgba(0,0,0,.55);text-align:center;transform:rotate(-1.5deg)}
+.sign .hd{font:900 30px/1 var(--heavy);letter-spacing:-.01em;color:var(--red);text-transform:uppercase}
+.sign .hd2{font:700 12px var(--cond);letter-spacing:.18em;text-transform:uppercase;color:#4c5a4f;margin-top:6px}
+.sign .was{margin-top:14px;font:800 20px var(--f);color:#7a877c;font-variant-numeric:tabular-nums}
+.sign .was span{position:relative}
+.sign .was span:after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:3px;background:var(--red);transform:rotate(-6deg)}
+.sign .now{font:900 clamp(34px,5vw,48px)/1.05 var(--heavy);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#142016}
+.sign .chg{display:inline-block;margin-top:8px;background:#1f7a3a;color:#fff;font:800 14px var(--f);padding:4px 12px;border-radius:999px;font-variant-numeric:tabular-nums}
+.sign .chg.dn{background:#155a2a}
+.sign .ft{margin-top:10px;font:600 12px var(--cond);letter-spacing:.06em;text-transform:uppercase;color:#4c5a4f}
+/* intake */
+.intake{margin-top:-40px;position:relative;z-index:2}
+.grid2{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.strip{position:relative;background:var(--surface);border:1px solid var(--line);border-left:12px solid var(--green);border-radius:4px;box-shadow:var(--shadow);padding:16px 18px 14px}
+.strip.two{border-left-color:var(--red)}
+.strip .lbl{font:700 11.5px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.strip h3{font:900 18px var(--heavy);letter-spacing:-.01em;margin:2px 0 8px}
+.drop{position:relative;display:flex;gap:12px;align-items:center;border:2px dashed var(--line);border-radius:4px;padding:12px 14px;cursor:pointer;background:var(--surface-2);transition:border-color .12s,background .12s}
+.drop:hover,.drop.over{border-color:var(--green);background:var(--green-soft)}
+.drop.loaded{border-style:solid;border-color:var(--green)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:focus-within{outline:3px solid color-mix(in srgb,var(--green) 45%,transparent);outline-offset:2px}
+.drop .ico{flex:none;width:40px;height:40px;display:grid;place-items:center;color:var(--green)}
+.drop strong{display:block;font-size:14.5px}
+.drop .hint{display:block;color:var(--mute);font-size:13px}
+.drop .cols{display:block;font:12px var(--m);color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
+.drop .state{display:block;font:700 12.5px var(--f);color:var(--good);margin-top:3px}
+.drop .state:empty{display:none}
+details.paste{margin-top:8px}
+details.paste summary{cursor:pointer;font:700 12.5px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);list-style:none}
+details.paste summary::-webkit-details-marker{display:none}
+details.paste summary:before{content:"+ "}
+details.paste[open] summary:before{content:"− "}
+textarea{width:100%;height:120px;margin-top:8px;font:12px/1.4 var(--m);border:1px solid var(--line);border-radius:4px;padding:10px;background:var(--surface-2);color:var(--ink);resize:vertical}
+/* controls: price-tag dials */
+.tags{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);margin-top:18px}
+@media(min-width:620px){.tags{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px){.tags{grid-template-columns:1.55fr 1.15fr .7fr 1.2fr}}
+.tagdial{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:4px 4px 4px 4px;padding:12px 14px 12px 34px;box-shadow:var(--shadow);clip-path:polygon(18px 0,100% 0,100% 100%,18px 100%,0 50%)}
+.tagdial:before{content:"";position:absolute;left:12px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--string)}
+.tagdial label{display:block;font:700 11px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.tagdial select,.tagdial input{width:100%;font:700 14.5px var(--f);color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--line);padding:3px 0;outline:0;border-radius:0}
+.tagdial select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:18px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--green) 50%),linear-gradient(135deg,var(--green) 50%,transparent 50%);background-position:calc(100% - 9px) 60%,calc(100% - 4px) 60%;background-size:5px 5px;background-repeat:no-repeat}
+.tagdial select option{color:#111;background:#fff}
+.tagdial :focus{border-bottom-color:var(--green)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 4px}
+.btn{appearance:none;border:2px solid transparent;border-radius:4px;padding:11px 18px;font:900 14px var(--heavy);letter-spacing:.01em;text-transform:uppercase;cursor:pointer;color:var(--ink);transition:transform .08s,box-shadow .12s}
+.btn.red{background:var(--red);color:#fff;box-shadow:0 4px 0 #8d1f1b}
+.btn.green{background:var(--green);color:#fff;box-shadow:0 4px 0 #0f4220}
+:root[data-theme=dark] .btn.green,:root[data-theme=dark] .btn.red{color:#0c1710}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.green,:root:not([data-theme=light]) .btn.red{color:#0c1710}}
+.btn.red:active,.btn.green:active{transform:translateY(3px);box-shadow:0 1px 0 #0f4220}
+.btn.ghost{background:var(--surface);border-color:var(--line);font:700 13.5px var(--f);text-transform:none}
+.btn.ghost:hover{border-color:var(--green)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+#fict{display:none;font:700 11.5px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--red);border:1px dashed var(--red);border-radius:3px;padding:4px 9px}
+.note{font-size:13px;color:var(--mute)}
+#msg{display:none;margin:12px 0 0;padding:10px 14px;border-radius:4px;background:var(--warn-bg);color:var(--warn);font-weight:700;border-left:6px solid var(--warn)}
+/* results */
+.empty{margin:26px 0 0;padding:44px 18px;text-align:center;color:var(--mute);background:var(--surface);border:2px dashed var(--line);border-radius:4px}
+.empty b{display:block;font:900 18px var(--heavy);color:var(--ink);margin-bottom:6px;text-transform:uppercase}
+#banner,#okbanner{display:none;margin:26px 0 14px;padding:14px 18px;border-radius:4px;font:900 18px/1.3 var(--heavy);letter-spacing:-.005em}
+#banner{background:var(--bad);color:#fff;border-left:12px solid #7d1714}
+#okbanner{background:var(--good-bg);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 35%,transparent);border-left:12px solid var(--good)}
+#okbanner small{display:block;font:600 13.5px/1.45 var(--f);color:var(--mute);margin-top:3px}
+#tiles{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
+@media(min-width:900px){#tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{position:relative;background:var(--tag);color:#142016;border-radius:3px;padding:14px 16px 12px;box-shadow:var(--shadow);border-top:8px solid var(--green);min-width:0}
+.tile.sig{border-top-color:#2a8a49}.tile.warn{border-top-color:var(--red)}.tile.mar{border-top-color:#4c5a4f}
+.tile .k{font:700 11px var(--cond);letter-spacing:.14em;text-transform:uppercase;color:#4c5a4f}
+.tile .v{font:900 clamp(22px,2.7vw,30px) var(--heavy);letter-spacing:-.03em;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.warn .v{color:#c62a24}
+.tile .s{font-size:12.5px;color:#4c5a4f;margin-top:3px}
+.tile .bc{height:16px;margin-top:10px;background:repeating-linear-gradient(90deg,#142016 0 2px,transparent 2px 4px,#142016 4px 5px,transparent 5px 8px,#142016 8px 11px,transparent 11px 12px);opacity:.75}
+.sec{display:flex;align-items:baseline;gap:10px;margin:32px 0 10px;flex-wrap:wrap}
+.sec h2{font:900 20px var(--heavy);letter-spacing:-.015em;text-transform:uppercase}
+.sec .n{font:800 12px var(--f);color:#fff;background:var(--red);border-radius:3px;padding:2px 8px}
+.sec .why2{color:var(--mute);font-size:13.5px;flex-basis:100%}
+@media(min-width:760px){.sec .why2{flex-basis:auto;margin-left:auto;text-align:right;max-width:52ch}}
+/* the tag rack (signature) */
+.rack{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow);padding:30px 14px 18px}
+.rack:before{content:"";position:absolute;left:12px;right:12px;top:14px;height:6px;border-radius:3px;background:linear-gradient(180deg,#b8c2b4,#7f8a7b)}
+.tagsrow{display:grid;gap:18px 12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.st{position:relative;padding-top:20px}
+.st:before{content:"";position:absolute;left:50%;top:-12px;width:1.5px;height:30px;background:var(--string);transform:rotate(var(--sw,0deg));transform-origin:top}
+.swing{position:relative;background:var(--tag);color:#142016;border:1px solid #d3dccd;border-radius:3px;padding:16px 12px 10px;text-align:center;transform:rotate(var(--sw,0deg));box-shadow:0 8px 16px -10px rgba(0,0,0,.35);clip-path:polygon(22% 0,78% 0,100% 12px,100% 100%,0 100%,0 12px)}
+.swing:before{content:"";position:absolute;left:50%;top:5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 2px #8e978a}
+.swing .id{font:700 10.5px var(--m);color:#7a877c;margin-top:6px}
+.swing .it{font:700 12.5px/1.25 var(--f);margin:3px 0 6px;min-height:31px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.swing .old{font:700 13px var(--f);color:#7a877c;font-variant-numeric:tabular-nums}
+.swing .old span{position:relative}
+.swing .old span:after{content:"";position:absolute;left:-3px;right:-3px;top:50%;height:2px;background:#d2322d;transform:rotate(-8deg)}
+.swing .new{font:900 21px/1.1 var(--heavy);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.swing .new.up{color:#c62a24}.swing .new.dn{color:#1f7a3a}
+.swing .fl{display:inline-block;margin-top:5px;font:800 10px var(--cond);letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:2px}
+.fl.down{background:#e2f0e4;color:#155a2a}.fl.loss{background:#fde8e6;color:#a8221d}.fl.quiet{background:#eef1ec;color:#4c5a4f}.fl.review{background:#fcefdc;color:#8a4708}
+.swing.review{border-style:dashed}
+/* shelf-edge category labels */
+.shelf{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.sel{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline;background:var(--tag);color:#142016;border-radius:2px;padding:10px 12px;border-bottom:5px solid #4c5a4f;box-shadow:var(--shadow)}
+.sel.up{border-bottom-color:#d2322d}.sel.dn{border-bottom-color:#1f7a3a}
+.sel b{font:800 14px var(--f)}
+.sel .mv{font:900 18px var(--heavy);font-variant-numeric:tabular-nums}
+.sel.up .mv{color:#c62a24}.sel.dn .mv{color:#1f7a3a}
+.sel .tn{font:600 12px var(--m);color:#4c5a4f}
+.sel .q{font:700 10.5px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:#4c5a4f;grid-column:1/-1}
+/* tables */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:4px;box-shadow:var(--shadow)}
+.tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);text-align:left;padding:5px 8px;border-bottom:2px solid var(--line)}
-td{padding:6px 8px;border-top:1px solid #ECE8DF;font-variant-numeric:tabular-nums;vertical-align:top}
-td.n,th.n{text-align:right}
-.chip{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
-.chip.review{color:#fff;background:var(--sig)}
-.chip.down{color:#fff;background:var(--ok)}
-.chip.loss{color:#fff;background:var(--warn)}
-.chip.quiet{color:var(--dim);background:#ECE8DF}
-.delta.up{color:var(--warn);font-weight:700}.delta.dn{color:var(--ok);font-weight:700}
-#letterBox{white-space:pre-wrap;font:14.5px/1.65 var(--sans);background:#F1F4F2;border:1px solid #CFDCD8;border-radius:10px;padding:14px 16px;margin-top:8px}
-#framenote{font-size:13px;color:var(--dim);margin-top:8px}
-#recon{font:13.5px/1.7 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-#recon .ok{color:var(--ok);font-weight:700} #recon .bad{color:var(--warn);font-weight:700}
-footer{margin-top:24px;font-size:12.5px;color:var(--dim)}
-@media (max-width:900px){#tiles{grid-template-columns:repeat(2,1fr)}.wrap{grid-template-columns:1fr}}
+th{text-align:left;font:700 11px var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:10px 12px;border-bottom:2px solid var(--line);white-space:nowrap;background:var(--surface-2)}
+td{padding:9px 12px;border-top:1px solid var(--line-2);vertical-align:top;font-variant-numeric:tabular-nums}
+tbody tr:hover td{background:var(--green-soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.chip{display:inline-block;font:800 10.5px var(--cond);letter-spacing:.08em;text-transform:uppercase;border-radius:2px;padding:2px 6px;margin-left:6px;vertical-align:1px}
+.chip.review{color:var(--warn);background:var(--warn-bg)}
+.chip.down{color:var(--good);background:var(--good-bg)}
+.chip.loss{color:var(--bad);background:var(--bad-bg)}
+.chip.quiet{color:var(--mute);background:var(--surface-2);border:1px solid var(--line)}
+.delta.up{color:var(--bad);font-weight:800}.delta.dn{color:var(--good);font-weight:800}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;font:700 13px var(--cond);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:6px 0}
+/* letter */
+.letter{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.letter{grid-template-columns:300px minmax(0,1fr)}}
+.lside{display:grid;gap:12px;align-content:start}
+#framenote{font-size:13px;color:var(--mute);background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--green);border-radius:4px;padding:12px 14px}
+#letterBox{white-space:pre-wrap;font:14.5px/1.7 Georgia,"Times New Roman",serif;background:var(--tag);color:#142016;border:1px solid var(--line);border-top:10px solid var(--green);border-radius:3px;padding:18px 22px;box-shadow:var(--shadow);overflow-wrap:anywhere}
+#copied{font-weight:700;color:var(--good)}
+/* self-audit */
+#recon{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+#recon .ck{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:3px;padding:8px 10px;flex:1 1 260px}
+#recon .ck b{flex:none;font:800 11px var(--cond);letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:2px}
+#recon .ok b{background:var(--good-bg);color:var(--good)} #recon .bad b{background:var(--bad-bg);color:var(--bad)}
+#recon .ck span{color:var(--mute)}
+.hidden{display:none!important}
+footer{margin-top:44px;padding:26px 0 50px;border-top:4px solid var(--green);color:var(--dim);font-size:13px;display:grid;gap:6px}
+footer a{color:var(--mute)}
+.fade{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.sign,.swing,.st:before{transform:none!important}}
+@media print{.bar,.intake,.tags,.actions,#msg,footer a,.signwrap:before,.signwrap:after,details.paste{display:none!important}
+  body{background:#fff;color:#000}.hero{background:#fff!important;color:#000;padding:0 0 10px}.hero .sub,.eyebrow{color:#333}.hero:after{display:none}h1 s{color:#555}
+  .panel,.tile,.rack,.sel,#letterBox{box-shadow:none}.sign{box-shadow:none;transform:none}}
 </style></head><body>
-<h1>The Quote Re-Pricer <small>the quote you wrote in March, priced like it's October</small></h1>
-<div class="sub">Everything runs in this page. Nothing you paste leaves your machine, and the letter sends nothing — you copy, you decide. <span id="fict">fictional sample data</span></div>
-<div id="banner"></div>
-<div class="wrap">
-  <div><label>the quote or price list (CSV: Line, Item, Category, Qty, Unit Price, Unit Cost)</label><textarea id="qcsv" spellcheck="false"></textarea></div>
-  <div><label>what your costs did (CSV: Category, Then, Now — your supplier's unit cost when you quoted, and now)</label><textarea id="ccsv" spellcheck="false"></textarea></div>
-</div>
-<div class="bar">
-  <button id="sample">Load the sample quote</button>
-  <button id="go" class="primary">Reprice it</button>
-  <div class="f"><label for="s_hold">what to hold</label><select id="s_hold"><option value="rate">margin rate (price scales with cost)</option><option value="dollars">margin dollars (pass costs through)</option></select></div>
-  <div class="f"><label for="s_round">rounding</label><select id="s_round"><option value="exact">exact cents</option><option value="clean">.95 / .00 endings (shown honestly)</option></select></div>
-  <div class="f"><label for="s_floor">noise floor %</label><input id="s_floor" type="number" value="2.0" min="0" step="0.1"></div>
-  <div class="f"><label for="s_biz">your business name (for the letter)</label><input id="s_biz" type="text" placeholder="Your business name"></div>
-  <button id="dl">Download the repriced quote (CSV)</button>
-</div>
-<div id="out" style="display:none">
-<div id="tiles">
-  <div class="tile acc"><div class="k">New quote total</div><div class="v" id="t_new">—</div><div class="s" id="t_new_s"></div></div>
-  <div class="tile sig"><div class="k">Total change</div><div class="v" id="t_inc">—</div><div class="s" id="t_inc_s"></div></div>
-  <div class="tile warn"><div class="k">If you change nothing</div><div class="v" id="t_eat">—</div><div class="s" id="t_eat_s"></div></div>
-  <div class="tile"><div class="k">Margin on this quote</div><div class="v" id="t_mar">—</div><div class="s" id="t_mar_s"></div></div>
-</div>
-<section><h2>What your costs did</h2>
-<div class="why">From your costs file. A move smaller than the noise floor is left alone on purpose — it says so on the line.</div>
-<table><thead><tr><th>Category</th><th class="n">Then</th><th class="n">Now</th><th class="n">Move</th><th class="n">Lines on this quote</th></tr></thead><tbody id="catT"></tbody></table></section>
-<section><h2>The repriced quote, line by line</h2>
-<div class="why" id="lineswhy"></div>
-<table><thead><tr><th>Line</th><th>Item</th><th class="n">Qty</th><th class="n">Old price</th><th class="n">New price</th><th class="n">Line change</th></tr></thead><tbody id="lineT"></tbody></table></section>
-<section><h2>The letter your customer reads</h2>
-<div class="why">Drafted from the numbers in the table above — never from different ones. Pick the framing with your eyes open.</div>
-<div class="bar" style="margin-bottom:4px">
-  <div class="f"><label for="s_frame">framing</label><select id="s_frame"><option value="market">demand &amp; availability (tested best)</option><option value="cost">our costs went up</option><option value="service">what we've invested</option></select></div>
-  <button id="copyL">Copy the letter</button><span class="note" id="copied"></span>
-</div>
-<div id="framenote">In a ten-month field experiment published in the Journal of Marketing (May 2026, 1,600+ customers of a storage business), the demand-and-availability explanation cut cancellations by about thirty percent against no explanation — and the "our costs went up" letter performed the same as sending nothing. This tool defaults to the one that tested best; the choice stays yours.</div>
-<div id="letterBox"></div></section>
-<section><h2>Rows this page refused, and lines to reprice by hand</h2>
-<div class="why">A row that can't be trusted is refused and listed with its reason — never silently swallowed. A line whose category has no cost row is left at its old price and flagged loudly.</div>
-<table><thead><tr><th>File</th><th class="n">Row</th><th>Id / category</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></section>
-<div id="recon"></div>
-</div>
-<footer>The Quote Re-Pricer · built on "Build It With AI" · one file, no internet, no account. Sample business (Kestrel Electric Co., quoting Harborview Property Group) is fictional.</footer>
+<header class="bar"><div class="wrap">
+  <span class="mark"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><path d="M30 6h22a6 6 0 0 1 6 6v22L32 60 4 32z" fill="#fff"/><circle cx="46" cy="18" r="5" fill="#155a2a"/><path d="M18 40l20-20" stroke="#d2322d" stroke-width="6" stroke-linecap="round"/></svg>Quote Re-Pricer</span>
+  <span class="pill hide-s">runs offline · nothing you add leaves this page</span>
+  <span class="sp"></span>
+  <a class="hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="tbtn" id="theme" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<section class="hero"><div class="wrap herogrid">
+  <div>
+    <div class="eyebrow">Build It With AI · Episode 16 · free tool</div>
+    <h1>The quote you wrote in <s>March</s>, priced like it's <b>October.</b></h1>
+    <p class="sub">Drop in your old quote and what your costs did since. Every line gets repriced against its own cost move — the ones that went down come down too — and you get the letter your customer reads. Nothing you add leaves your machine; the letter sends nothing.</p>
+  </div>
+  <div class="signwrap" aria-live="polite">
+    <div class="sign" id="sign">
+      <div class="hd">New prices</div>
+      <div class="hd2" id="sg_hd2">your quote, repriced</div>
+      <div class="was">was <span id="sg_was">$ — —</span></div>
+      <div class="now" id="sg_now">$ — —</div>
+      <div class="chg" id="sg_chg">waiting for a quote</div>
+      <div class="ft" id="sg_ft">drop in two files or try the sample</div>
+    </div>
+  </div>
+</div></section>
+
+<main class="wrap">
+  <div class="intake">
+    <div class="grid2">
+      <div class="strip">
+        <div class="lbl">Shelf 1 · the quote or price list</div>
+        <h3>Your old quote (CSV)</h3>
+        <label class="drop" id="dropq"><input type="file" id="fq" accept=".csv,text/csv,text/plain" aria-label="Choose your quote CSV">
+          <span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h8a2 2 0 0 1 2 2v8l-9 9-10-10z"/><circle cx="16" cy="8" r="1.6"/></svg></span>
+          <span><strong>Drop the quote CSV here</strong><span class="hint">or click to choose</span>
+          <span class="cols">Line, Item, Category, Qty, Unit Price, Unit Cost</span><span class="state" id="stq"></span></span>
+        </label>
+        <details class="paste"><summary>or paste it</summary><textarea id="qcsv" spellcheck="false" aria-label="Quote CSV text"></textarea></details>
+      </div>
+      <div class="strip two">
+        <div class="lbl">Shelf 2 · what your costs did</div>
+        <h3>Your cost changes (CSV)</h3>
+        <label class="drop" id="dropc"><input type="file" id="fc" accept=".csv,text/csv,text/plain" aria-label="Choose your costs CSV">
+          <span class="ico" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span>
+          <span><strong>Drop the costs CSV here</strong><span class="hint">or click to choose · your supplier's unit cost then and now</span>
+          <span class="cols">Category, Then, Now</span><span class="state" id="stc"></span></span>
+        </label>
+        <details class="paste"><summary>or paste it</summary><textarea id="ccsv" spellcheck="false" aria-label="Costs CSV text"></textarea></details>
+      </div>
+    </div>
+
+    <div class="tags">
+      <div class="tagdial"><label for="s_hold">What to hold</label><select id="s_hold"><option value="rate">margin rate (price scales with cost)</option><option value="dollars">margin dollars (pass costs through)</option></select></div>
+      <div class="tagdial"><label for="s_round">Rounding</label><select id="s_round"><option value="exact">exact cents</option><option value="clean">.95 / .00 endings (shown honestly)</option></select></div>
+      <div class="tagdial"><label for="s_floor">Noise floor %</label><input id="s_floor" type="number" value="2.0" min="0" step="0.1"></div>
+      <div class="tagdial"><label for="s_biz">Your business name (for the letter)</label><input id="s_biz" type="text" placeholder="Your business name"></div>
+    </div>
+    <div class="actions">
+      <button class="btn red" id="sample">Try the sample business</button>
+      <button class="btn green" id="go">Reprice it</button>
+      <span id="fict">fictional sample data · Kestrel Electric Co.</span>
+      <span class="sp"></span>
+      <button class="btn ghost" id="dl" disabled>Repriced quote (CSV)</button>
+      <button class="btn ghost" id="print" disabled>Print / PDF</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </div>
+
+  <div class="empty fade" id="empty"><b>No tags on the rack yet</b>Drop in your quote and your cost changes, or press “Try the sample business” to reprice a made-up electrician's quote.</div>
+
+  <div id="out" class="hidden">
+    <div id="banner" role="alert"></div>
+    <div id="okbanner"></div>
+
+    <div id="tiles">
+      <div class="tile acc"><div class="k">New quote total</div><div class="v" id="t_new">—</div><div class="s" id="t_new_s"></div><div class="bc" aria-hidden="true"></div></div>
+      <div class="tile sig"><div class="k">Total change</div><div class="v" id="t_inc">—</div><div class="s" id="t_inc_s"></div><div class="bc" aria-hidden="true"></div></div>
+      <div class="tile warn"><div class="k">If you change nothing</div><div class="v" id="t_eat">—</div><div class="s" id="t_eat_s"></div><div class="bc" aria-hidden="true"></div></div>
+      <div class="tile mar"><div class="k">Margin on this quote</div><div class="v" id="t_mar">—</div><div class="s" id="t_mar_s"></div><div class="bc" aria-hidden="true"></div></div>
+    </div>
+
+    <div class="sec"><h2>The tag rack</h2><span class="n" id="n_tags"></span><span class="why2" id="lineswhy"></span></div>
+    <div class="rack fade"><div class="tagsrow" id="rack"></div></div>
+
+    <div class="sec"><h2>What your costs did</h2><span class="n" id="n_cats"></span><span class="why2">From your costs file. A move smaller than the noise floor is left alone on purpose — it says so on the label.</span></div>
+    <div class="shelf fade" id="shelf"></div>
+    <details class="more"><summary>Show the costs table</summary>
+      <div class="panel tbl"><table><thead><tr><th>Category</th><th class="n">Then</th><th class="n">Now</th><th class="n">Move</th><th class="n">Lines on this quote</th></tr></thead><tbody id="catT"></tbody></table></div>
+    </details>
+
+    <div class="sec"><h2>The repriced quote, line by line</h2><span class="n" id="n_lines"></span></div>
+    <div class="panel tbl fade"><table><thead><tr><th>Line</th><th>Item</th><th class="n">Qty</th><th class="n">Old price</th><th class="n">New price</th><th class="n">Line change</th></tr></thead><tbody id="lineT"></tbody></table></div>
+
+    <div class="sec"><h2>The letter your customer reads</h2><span class="why2">Drafted from the numbers in the table above — never from different ones. Pick the framing with your eyes open.</span></div>
+    <div class="letter fade">
+      <div class="lside">
+        <div class="tagdial"><label for="s_frame">Framing</label><select id="s_frame"><option value="market">demand &amp; availability (tested best)</option><option value="cost">our costs went up</option><option value="service">what we've invested</option></select></div>
+        <div><button class="btn green" id="copyL">Copy the letter</button> <span class="note" id="copied"></span></div>
+        <div id="framenote">In a ten-month field experiment published in the Journal of Marketing (May 2026, 1,600+ customers of a storage business), the demand-and-availability explanation cut cancellations by about thirty percent against no explanation — and the "our costs went up" letter performed the same as sending nothing. This tool defaults to the one that tested best; the choice stays yours.</div>
+      </div>
+      <div id="letterBox"></div>
+    </div>
+
+    <div class="grid2" style="margin-top:6px">
+      <div><div class="sec"><h2>Refused &amp; by hand</h2><span class="n" id="n_ref"></span><span class="why2">A row that can't be trusted is refused and listed with its reason — never silently swallowed. A line with no cost row keeps its old price and is flagged.</span></div>
+        <div class="panel tbl"><table><thead><tr><th>File</th><th class="n">Row</th><th>Id / category</th><th>Reason</th></tr></thead><tbody id="refT"></tbody></table></div></div>
+      <div><div class="sec"><h2>Self-audit</h2><span class="n">every run</span></div><div class="panel" id="recon"></div></div>
+    </div>
+  </div>
+
+  <footer>
+    <div>It knows your costs, not your market: it tells you what the quote should be to hold your margin — whether your customer will wear it is judgement, and it stays yours.</div>
+    <div>Sample business (Kestrel Electric Co., quoting Harborview Property Group) is fictional. Prompts, sample files and an independent Python checker ship in the download. Not financial advice.</div>
+    <div>Made on <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> · <a href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">all the free tools</a></div>
+  </footer>
+</main>
 <script>// The Quote Re-Pricer — final engine (Episode 16). All money in integer cents; quantities in
 // integer hundredths; every division through halfUpDiv so two implementations cannot drift.
 // window.QR.reprice(quoteCsv, costsCsv, settings) -> report object.
@@ -322,20 +554,25 @@ const pctT=t=>(t<0?"-":"+")+Math.floor(Math.abs(t)/10)+"."+(Math.abs(t)%10)+"%";
 const qty=qc=>(qc%100===0)?String(qc/100):(qc/100).toFixed(2);
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 let LAST=null;
+function say(t){const m=$("msg");if(!t){m.style.display="none";m.textContent="";return;}m.textContent=t;m.style.display="block";}
 function settings(){
   const fl=Math.round((parseFloat($("s_floor").value)||0)*10);
   return {hold:$("s_hold").value,rounding:$("s_round").value,floorTenths:fl<0?0:fl,framing:$("s_frame")?$("s_frame").value:"market",business:$("s_biz").value};
 }
+function jump(){if(window.innerWidth<900){const o=$("out");if(o&&!o.classList.contains("hidden")&&o.scrollIntoView)o.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}}
 function run(){
   const q=$("qcsv").value,c=$("ccsv").value;
-  if(!q.trim()||!c.trim()){alert("Paste both files (or load the sample quote).");return;}
+  if(!q.trim()||!c.trim()){say("Add both files — the quote and what your costs did — or press “Try the sample business”.");return false;}
   let R;
-  try{R=window.QR.reprice(q,c,settings());}catch(e){alert(e.message);return;}
+  try{R=window.QR.reprice(q,c,settings());}catch(e){say(e.message);return false;}
+  say("");
   LAST=R;
-  $("out").style.display="block";
-  const b=$("banner");
-  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;}
-  else b.style.display="none";
+  $("empty").classList.add("hidden");$("out").classList.remove("hidden");
+  $("dl").disabled=false;$("print").disabled=false;
+  const b=$("banner"),ok=$("okbanner");
+  if(!R.recon.trusted){b.style.display="block";b.textContent=R.recon.banner;ok.style.display="none";}
+  else{b.style.display="none";ok.style.display="block";
+    ok.innerHTML="The new prices check out."+`<small>${R.counts.quoteRows} quote rows in = ${R.counts.repriced} repriced + ${R.counts.quiet} left alone + ${R.counts.review} to reprice by hand + ${R.counts.refusedQuote} refused; old total parsed twice and tied to the cent; every repriced price passed its own pass-through check.</small>`;}
   $("t_new").textContent=money(R.money.newTotal);
   $("t_new_s").textContent="was "+money(R.money.oldTotal)+" · "+R.counts.repriced+" lines repriced, "+R.counts.quiet+" left alone";
   $("t_inc").textContent=pctT(R.increasePct_tenths);
@@ -344,10 +581,34 @@ function run(){
   $("t_eat_s").textContent="your new costs on old prices — margin "+pctT(R.marginThenPct_tenths).slice(1)+" → "+pctT(R.marginIfIgnoredPct_tenths).slice(1);
   $("t_mar").textContent=pctT(R.marginAfterPct_tenths).slice(1);
   $("t_mar_s").textContent="after reprice · "+money(R.money.marginAfter)+" kept of "+money(R.money.newTotal);
+  /* hanging sign */
+  $("sg_was").textContent=money(R.money.oldTotal);
+  $("sg_now").textContent=money(R.money.newTotal);
+  const ch=$("sg_chg");ch.textContent=pctT(R.increasePct_tenths)+" · "+(R.money.increase<0?"-":"+")+money(Math.abs(R.money.increase));
+  ch.classList.toggle("dn",R.money.increase<0);
+  $("sg_hd2").textContent=R.recon.trusted?"your quote, repriced":"read the red banner first";
+  $("sg_ft").textContent=R.counts.repriced+" repriced · "+R.counts.quiet+" left alone"+(R.counts.down?" · "+R.counts.down+" down":"")+(R.counts.review?" · "+R.counts.review+" by hand":"");
+  /* shelf-edge labels */
+  $("shelf").innerHTML=R.categories.map(c=>{
+    const quiet=Math.abs(c.nowC-c.thenC)*1000<R.settings.floorTenths*c.thenC;
+    const cls=quiet?"":(c.movePct_tenths>0?"up":(c.movePct_tenths<0?"dn":""));
+    return `<div class="sel ${cls}"><b>${esc(c.category)}</b><span class="mv">${pctT(c.movePct_tenths)}</span><span class="tn">${money(c.thenC)} → ${money(c.nowC)}</span><span class="tn">${c.usedByLines} line${c.usedByLines===1?"":"s"}</span>${quiet?'<span class="q">below the floor — left alone</span>':""}</div>`;}).join("");
+  $("n_cats").textContent=R.categories.length+" categor"+(R.categories.length===1?"y":"ies");
   $("catT").innerHTML=R.categories.map(c=>{
     const quietNote=Math.abs(c.nowC-c.thenC)*1000<R.settings.floorTenths*c.thenC?' <span class="chip quiet">below the floor — left alone</span>':"";
     return `<tr><td>${esc(c.category)}${quietNote}</td><td class="n">${money(c.thenC)}</td><td class="n">${money(c.nowC)}</td><td class="n ${c.movePct_tenths>0?"delta up":(c.movePct_tenths<0?"delta dn":"")}">${pctT(c.movePct_tenths)}</td><td class="n">${c.usedByLines}</td></tr>`;}).join("");
   $("lineswhy").textContent="Hold mode: "+(R.settings.hold==="rate"?"margin rate — prices scale with their costs.":"margin dollars — each cost change passes through, no more.")+(R.settings.rounding==="clean"?" Prices rounded up to .95/.00; that rounding added "+money(R.money.roundingGiveaway)+" and is counted above, not hidden.":"");
+  /* the tag rack */
+  $("rack").innerHTML=R.lines.map((l,i)=>{
+    const sw=(((i*7)%5)-2)*1.3;
+    const d=l.newPrice-l.unitPrice;
+    const fl=(l.class==="REVIEW"?'<span class="fl review">reprice by hand</span>':"")+(l.class==="QUIET"?'<span class="fl quiet">left alone</span>':"")+
+      (l.tags.includes("DOWN")?'<span class="fl down">down</span>':"")+(l.tags.includes("LOSS")?'<span class="fl loss">below cost</span>':"");
+    return `<div class="st" style="--sw:${sw}deg"><div class="swing ${l.class==="REVIEW"?"review":""}"><div class="id">${esc(l.id)} · qty ${qty(l.qty_c)}</div><div class="it" title="${esc(l.item)}">${esc(l.item)}</div>`+
+      (d!==0?`<div class="old"><span>${money(l.unitPrice)}</span></div>`:`<div class="old">&nbsp;</div>`)+
+      `<div class="new ${d>0?"up":(d<0?"dn":"")}">${money(l.newPrice)}</div>${fl}</div></div>`;}).join("");
+  $("n_tags").textContent=R.lines.length+" tag"+(R.lines.length===1?"":"s");
+  $("n_lines").textContent=R.lines.length+" line"+(R.lines.length===1?"":"s");
   $("lineT").innerHTML=R.lines.map(l=>{
     const chips=(l.class==="REVIEW"?'<span class="chip review">no cost row — reprice by hand</span>':"")+
       (l.class==="QUIET"?'<span class="chip quiet">left alone</span>':"")+
@@ -360,20 +621,36 @@ function run(){
     .concat(R.refusedCost.map(r=>`<tr><td>costs.csv</td><td class="n">${r.line}</td><td>${esc(r.category)}</td><td>${esc(r.reason)}</td></tr>`))
     .concat(R.lines.filter(l=>l.class==="REVIEW").map(l=>`<tr><td>quote.csv</td><td class="n">—</td><td>${esc(l.id)}</td><td>no cost row for “${esc(l.category)}” — reprice this line by hand</td></tr>`));
   $("refT").innerHTML=refRows.join("")||`<tr><td colspan="4" class="note">Nothing refused.</td></tr>`;
+  $("n_ref").textContent=String(refRows.length);
   const rc=R.recon;
+  const ck=(okk,lab,txt)=>`<div class="ck ${okk?"ok":"bad"}"><b>${okk?"✓ "+lab[0]:"✗ "+lab[1]}</b><span>${txt}</span></div>`;
   $("recon").innerHTML=
-   `self-audit, run every time\n`+
-   `lines   ${R.counts.quoteRows} in = ${R.counts.repriced} repriced + ${R.counts.quiet} left alone + ${R.counts.review} review + ${R.counts.refusedQuote} refused  <span class="${rc.rowsTie?"ok":"bad"}">${rc.rowsTie?"ties":"DOES NOT TIE"}</span>\n`+
-   `money   old total parsed twice, compared  <span class="${rc.parseTie?"ok":"bad"}">${rc.parseTie?"to the cent":"DOES NOT TIE"}</span>\n`+
-   `math    pass-through check: every repriced unit price moves by exactly its cost move  <span class="${rc.shadowOk?"ok":"bad"}">${rc.shadowOk?"holds":"FAILS"}</span>\n`+
-   `refused ${(rc.refusedShare_tenths/10).toFixed(1)}% of quote rows  <span class="${rc.refusedShare_tenths<=100?"ok":"bad"}">${rc.refusedShare_tenths<=100?"within tolerance":"over 10% — do not trust"}</span>`;
+    ck(rc.rowsTie,["ties","does not tie"],`lines: ${R.counts.quoteRows} in = ${R.counts.repriced} repriced + ${R.counts.quiet} left alone + ${R.counts.review} review + ${R.counts.refusedQuote} refused`)+
+    ck(rc.parseTie,["to the cent","does not tie"],"money: old total parsed twice, compared")+
+    ck(rc.shadowOk,["holds","fails"],"math: every repriced unit price moves by exactly its cost move")+
+    ck(rc.refusedShare_tenths<=100,["within tolerance","over 10% — do not trust"],`refused: ${(rc.refusedShare_tenths/10).toFixed(1)}% of quote rows`);
   window.__done=true;
+  return true;
 }
-$("sample").addEventListener("click",()=>{$("qcsv").value=SAMPLE_Q;$("ccsv").value=SAMPLE_C;$("fict").style.display="inline-block";if(!$("s_biz").value)$("s_biz").value="Kestrel Electric Co.";window.__done=false;run();});
-$("go").addEventListener("click",()=>{window.__done=false;run();});
+function loaded(which,name,text){
+  $(which==="q"?"stq":"stc").textContent="✓ "+name+" · "+Math.max(0,String(text).trim().split(/\r?\n/).length-1)+" rows";
+  $(which==="q"?"dropq":"dropc").classList.add("loaded");
+}
+function hook(input,drop,which){
+  const read=f=>{const rd=new FileReader();rd.onload=()=>{$(which==="q"?"qcsv":"ccsv").value=rd.result;loaded(which,f.name,rd.result);
+    if($("qcsv").value.trim()&&$("ccsv").value.trim()){window.__done=false;if(run())jump();}};rd.readAsText(f);};
+  $(input).addEventListener("change",e=>{const f=e.target.files[0];if(f)read(f);});
+  ["dragenter","dragover"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.add("over");}));
+  ["dragleave","drop"].forEach(ev=>$(drop).addEventListener(ev,e=>{e.preventDefault();$(drop).classList.remove("over");}));
+  $(drop).addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)read(f);});
+}
+hook("fq","dropq","q");hook("fc","dropc","c");
+$("sample").addEventListener("click",()=>{$("qcsv").value=SAMPLE_Q;$("ccsv").value=SAMPLE_C;$("fict").style.display="inline-block";if(!$("s_biz").value)$("s_biz").value="Kestrel Electric Co.";
+  loaded("q","kestrel-quote.csv",SAMPLE_Q);loaded("c","kestrel-costs.csv",SAMPLE_C);window.__done=false;if(run())jump();});
+$("go").addEventListener("click",()=>{window.__done=false;if(run())jump();});
 for(const id of ["s_hold","s_round","s_floor","s_frame","s_biz"]) $(id).addEventListener("change",()=>{if(LAST){window.__done=false;run();}});
 $("copyL").addEventListener("click",()=>{
-  if(!LAST){alert("Reprice first.");return;}
+  if(!LAST){say("Reprice first — then the letter is ready to copy.");return;}
   const ta=document.createElement("textarea");ta.value=LAST.letter;document.body.appendChild(ta);ta.select();
   try{document.execCommand("copy");}catch(e){}
   document.body.removeChild(ta);
@@ -381,12 +658,15 @@ $("copyL").addEventListener("click",()=>{
   setTimeout(()=>{$("copied").textContent="";},4000);
 });
 $("dl").addEventListener("click",()=>{
-  if(!LAST){alert("Reprice first.");return;}
+  if(!LAST){say("Reprice first.");return;}
   const rows=[["Line","Item","Category","Qty","Old unit price","New unit price","Line change","Status"]].concat(
     LAST.lines.map(l=>[l.id,l.item,l.category,qty(l.qty_c),(l.unitPrice/100).toFixed(2),(l.newPrice/100).toFixed(2),(l.deltaLine/100).toFixed(2),l.class+(l.tags.length?" "+l.tags.join("+"):"")]));
   const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
   const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
-  const a=document.createElement("a");a.href=u;a.download="repriced_quote.csv";a.click();URL.revokeObjectURL(u);
+  const a=document.createElement("a");a.href=u;a.download="repriced_quote.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);
 });
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const d=document.documentElement;
+  d.dataset.theme=(d.dataset.theme==="dark"||(!d.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
 window.__loaded=true;
 </script></body></html>
